@@ -67,6 +67,22 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
             gap: 20px;
         }
         
+        .btn-nav {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.3s;
+            display: inline-block;
+        }
+        
+        .btn-nav:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
         .user-info {
             display: flex;
             align-items: center;
@@ -411,6 +427,9 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
             <h1>🎫 SOL IT Ticket System</h1>
         </div>
         <div class="navbar-right">
+            <?php if ($user_position == 'admin'): ?>
+                <a href="admin/main.php" class="btn-nav">👥 จัดการสมาชิก</a>
+            <?php endif; ?>
             <div class="user-info">
                 <span><?php echo $user_name; ?></span>
                 <span class="badge"><?php echo $user_position == 'admin' ? 'ADMIN' : 'USER'; ?></span>

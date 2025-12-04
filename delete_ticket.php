@@ -8,6 +8,12 @@ if (!isset($_SESSION['id'])) {
     exit();
 }
 
+// ตรวจสอบว่าเป็น admin เท่านั้น
+if ($_SESSION['position'] != 'admin') {
+    header("Location: main.php?error=คุณไม่มีสิทธิ์ลบรายการ");
+    exit();
+}
+
 if (isset($_GET['id'])) {
     $id = mysqli_real_escape_string($con, $_GET['id']);
     
