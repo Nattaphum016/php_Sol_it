@@ -9,23 +9,42 @@ if (!isset($_SESSION['id'])) {
 }
 
 // ดึงข้อมูลผู้ใช้
+$user_id = $_SESSION['id'];
 $user_name = $_SESSION['name'];
 $user_position = $_SESSION['position'];
 
-// ดึงข้อมูล Tickets ทั้งหมด
-$sql = "SELECT * FROM tickets ORDER BY 
-        CASE status 
-            WHEN 'Pending' THEN 1 
-            WHEN 'In Progress' THEN 2 
-            WHEN 'Resolved' THEN 3 
-        END, 
-        created_at DESC";
-$result = mysqli_query($con, $sql);
+// ดึงข้อมูล Tickets ตามสิทธิ์
+if ($user_position == 'admin') {
+    // Admin เห็นทุกรายการ
+    $sql = "SELECT * FROM tickets ORDER BY 
+            CASE status 
+                WHEN 'Pending' THEN 1 
+                WHEN 'In Progress' THEN 2 
+                WHEN 'Resolved' THEN 3 
+            END, 
+            created_at DESC";
+    
+    // นับจำนวนตามสถานะ (ทั้งหมด)
+    $count_pending = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'Pending'"));
+    $count_inprogress = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'In Progress'"));
+    $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'Resolved'"));
+} else {
+    // User เห็นเฉพาะของตัวเอง
+    $sql = "SELECT * FROM tickets WHERE user_id = '$user_id' ORDER BY 
+            CASE status 
+                WHEN 'Pending' THEN 1 
+                WHEN 'In Progress' THEN 2 
+                WHEN 'Resolved' THEN 3 
+            END, 
+            created_at DESC";
+    
+    // นับจำนวนตามสถานะ (เฉพาะของตัวเอง)
+    $count_pending = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'Pending' AND user_id = '$user_id'"));
+    $count_inprogress = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'In Progress' AND user_id = '$user_id'"));
+    $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'Resolved' AND user_id = '$user_id'"));
+}
 
-// นับจำนวนตามสถานะ
-$count_pending = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'Pending'"));
-$count_inprogress = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'In Progress'"));
-$count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHERE status = 'Resolved'"));
+$result = mysqli_query($con, $sql);
 ?>
 
 <!DOCTYPE html>
@@ -460,7 +479,9 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
 
         <!-- Action Bar -->
         <div class="action-bar">
-            <h2 style="color: #333;">รายการแจ้งซ่อม</h2>
+            <h2 style="color: #333;">
+                <?php echo $user_position == 'admin' ? 'รายการแจ้งซ่อมทั้งหมด' : 'รายการแจ้งซ่อมของฉัน'; ?>
+            </h2>
             <button class="btn-create" onclick="openCreateModal()">+ แจ้งซ่อมใหม่</button>
         </div>
 
@@ -509,7 +530,7 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
                         </td>
                         <td><?php echo date('d/m/Y H:i', strtotime($row['created_at'])); ?></td>
                         <td>
-                            <?php if ($user_position == 'admin'): ?>
+                            <?php if ($user_position == 'admin' || $row['user_id'] == $user_id): ?>
                                 <button class="btn-action btn-edit" onclick="openEditModal(<?php echo $row['id']; ?>, '<?php echo addslashes($row['reporter_name']); ?>', '<?php echo addslashes($row['device_name']); ?>', '<?php echo addslashes($row['description']); ?>', '<?php echo $row['status']; ?>')">แก้ไข</button>
                                 <button class="btn-action btn-delete" onclick="confirmDelete(<?php echo $row['id']; ?>)">ลบ</button>
                             <?php else: ?>
@@ -543,7 +564,7 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
                 <div class="modal-body">
                     <div class="form-group">
                         <label for="reporter_name">ชื่อผู้แจ้ง *</label>
-                        <input type="text" id="reporter_name" name="reporter_name" required>
+                        <input type="text" id="reporter_name" name="reporter_name" value="<?php echo $user_name; ?>" required>
                     </div>
                     <div class="form-group">
                         <label for="device_name">ชื่ออุปกรณ์ *</label>
@@ -584,6 +605,7 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
                         <label for="edit_description">รายละเอียดปัญหา *</label>
                         <textarea id="edit_description" name="description" required></textarea>
                     </div>
+                    <?php if ($user_position == 'admin'): ?>
                     <div class="form-group">
                         <label for="edit_status">สถานะ *</label>
                         <select id="edit_status" name="status" required>
@@ -592,6 +614,7 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
                             <option value="Resolved">เสร็จสิ้น</option>
                         </select>
                     </div>
+                    <?php endif; ?>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-cancel" onclick="closeEditModal()">ยกเลิก</button>
@@ -617,7 +640,11 @@ $count_resolved = mysqli_num_rows(mysqli_query($con, "SELECT * FROM tickets WHER
             document.getElementById('edit_reporter_name').value = reporter;
             document.getElementById('edit_device_name').value = device;
             document.getElementById('edit_description').value = description;
+            
+            <?php if ($user_position == 'admin'): ?>
             document.getElementById('edit_status').value = status;
+            <?php endif; ?>
+            
             document.getElementById('editModal').style.display = 'block';
         }
         

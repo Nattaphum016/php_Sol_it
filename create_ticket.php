@@ -9,6 +9,9 @@ if (!isset($_SESSION['id'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+
+    $user_id = $_SESSION['id']; // <<< สำคัญมาก!!
+
     $reporter_name = mysqli_real_escape_string($con, trim($_POST['reporter_name']));
     $device_name = mysqli_real_escape_string($con, trim($_POST['device_name']));
     $description = mysqli_real_escape_string($con, trim($_POST['description']));
@@ -20,8 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
     
     // บันทึกข้อมูล โดย status เริ่มต้นเป็น Pending
-    $sql = "INSERT INTO tickets (reporter_name, device_name, description, status) 
-            VALUES ('$reporter_name', '$device_name', '$description', 'Pending')";
+    $sql = "INSERT INTO tickets (user_id, reporter_name, device_name, description, status) 
+            VALUES ('$user_id', '$reporter_name', '$device_name', '$description', 'Pending')";
     
     if (mysqli_query($con, $sql)) {
         header("Location: main.php?success=แจ้งซ่อมสำเร็จ");
